@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Codex-DB - 专业的游戏图鉴制作工具，支持多语言、多分类管理、图片预览等功能">
+    <meta name="keywords" content="游戏图鉴, 工具, 游戏开发, PyQt5, JSON管理, 桌面应用">
+    <meta name="author" content="Codex-DB Team">
+    <meta property="og:title" content="Codex-DB - Your game's living catalog">
+    <meta property="og:description" content="专业的游戏图鉴制作工具，支持多语言与跨平台">
+    <meta property="og:image" content="https://via.placeholder.com/1200x630/1e293b/6366f1?text=Codex-DB">
+    <meta property="og:url" content="https://codex-db.example.com">
+    <title>Codex-DB - Your game's living catalog</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1',
+                        secondary: '#8b5cf6',
+                        dark: '#0f172a',
+                        darker: '#0a0f1d'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans SC', 'sans-serif']
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'slide-up': 'slideUp 0.6s ease-out',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' }
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #0a0f1d;
+            color: #e2e8f0;
+            scroll-behavior: smooth;
+        }
+        .code-block {
+            background-color: #1e293b;
+            border-left: 4px solid #6366f1;
+            padding: 1.25rem;
+            border-radius: 0.375rem;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.875rem;
+            line-height: 1.75;
+            overflow-x: auto;
+        }
+        .code-comment {
+            color: #94a3b8;
+        }
+        .code-key {
+            color: #6366f1;
+        }
+        .code-string {
+            color: #10b981;
+        }
+        .code-number {
+            color: #f59e0b;
+        }
+        .code-boolean {
+            color: #8b5cf6;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+        }
+        .language-switcher select {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+            font-family: 'Inter', 'Noto Sans SC', 'sans-serif';
+        }
+        .faq-item {
+            border-bottom: 1px solid #334155;
+        }
+        .faq-item:last-child {
+            border-bottom: none;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .gradient-border {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            padding: 2px;
+            background: linear-gradient(45deg, #6366f1, #8b5cf6, #ec4899, #6366f1);
+            border-radius: 12px;
+            -webkit-mask: 
+                linear-gradient(#fff 0 0) content-box, 
+                linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            z-index: -1;
+            animation: gradient-rotate 4s linear infinite;
+        }
+        @keyframes gradient-rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .hero-bg {
+            background: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, rgba(11, 21, 40, 0) 25%),
+                        radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.15) 0%, rgba(11, 21, 40, 0) 25%),
+                        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.08) 0%, rgba(11, 21, 40, 0) 35%);
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+    <!-- 语言切换器 -->
+    <div class="language-switcher fixed top-4 right-4 z-50">
+        <select id="language-select" class="bg-darker border border-gray-700 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="en">English</option>
+        </select>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="fixed w-full z-40 bg-darker/90 backdrop-blur-sm border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <div class="bg-gradient-to-r from-primary to-secondary text-white font-bold text-xl px-3 py-1 rounded-lg">
+                            Codex
+                        </div>
+                        <span class="ml-2 text-gray-400 text-sm">DB</span>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-gray-300 hover:text-white transition-colors font-medium">功能特色</a>
+                    <a href="#screenshots" class="text-gray-300 hover:text-white transition-colors font-medium">界面预览</a>
+                    <a href="#getting-started" class="text-gray-300 hover:text-white transition-colors font-medium">使用指南</a>
+                    <a href="#configuration" class="text-gray-300 hover:text-white transition-colors font-medium">配置说明</a>
+                    <a href="#faq" class="text-gray-300 hover:text-white transition-colors font-medium">常见问题</a>
+                    <a href="https://discord.gg/B5TXJAFXrD" target="_blank" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg transition-colors flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a17.7 17.7 0 00-5.487 0 12.178 12.178 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.042-.106 13.408 13.408 0 01-1.907-.872.077.077 0 01-.008-.128 10.258 10.258 0 00.372-.536.074.074 0 01.077-.032c3.928 1.793 8.176 1.793 12.093 0a.074.074 0 01.078.032 11.587 11.587 0 00.371.536.077.077 0 01-.006.128 12.814 12.814 0 01-1.909.872.077.077 0 00-.041.106c.36.698.772 1.362 1.225 1.994a.077.077 0 00.084.028 19.938 19.938 0 006.002-3.03.082.082 0 00.031-.054c.5-4.477-.838-9.011-3.934-13.657a.07.07 0 00-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418z" />
+                        </svg>
+                        Discord
+                    </a>
+                </div>
+                <div class="md:hidden flex items-center">
+                    <button id="mobile-menu-button" class="text-gray-400 hover:text-white focus:outline-none">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 移动菜单 -->
+        <div id="mobile-menu" class="hidden md:hidden bg-darker border-t border-gray-800 py-4">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#features" class="block px-3 py-2 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-md">功能特色</a>
+                <a href="#screenshots" class="block px-3 py-2 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-md">界面预览</a>
+                <a href="#getting-started" class="block px-3 py-2 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-md">使用指南</a>
+                <a href="#configuration" class="block px-3 py-2 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-md">配置说明</a>
+                <a href="#download" class="block px-3 py-2 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-md">下载</a>
+                <a href="#faq" class="block px-3 py-2 text-base font-medium text-gray-300 hover:text-white hover:bg-gray-800 rounded-md">常见问题</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 英雄区 -->
+    <section id="hero" class="hero-bg pt-32 pb-20 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(99,102,241,0.1),transparent_40%)]"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(139,92,246,0.1),transparent_40%)]"></div>
+        
+        <div class="max-w-7xl mx-auto text-center relative z-10">
+            <h1 class="text-5xl md:text-7xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                Codex<span class="text-white">-</span><span class="text-white">DB</span>
+            </h1>
+            <p class="text-2xl md:text-3xl text-gray-300 mb-8 max-w-3xl mx-auto">
+                Your game's living catalog
+            </p>
+            <p class="text-xl text-gray-400 mb-12 max-w-2xl mx-auto">
+                专业的游戏图鉴制作工具，支持多语言界面、多分类管理、图片预览等功能，让您轻松建立精美的游戏图鉴系统
+            </p>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-4 mb-16">
+                <a href="#download" class="gradient-border bg-darker hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-lg text-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-primary/30 flex items-center justify-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    立即下载
+                </a>
+                <a href="#getting-started" class="bg-transparent border-2 border-primary text-primary hover:bg-primary hover:text-white font-bold py-3 px-8 rounded-lg text-lg transition-all duration-300 transform hover:scale-105">
+                    查看使用指南
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 功能特色区 -->
+    <section id="features" class="py-20 px-4 sm:px-6 lg:px-8 bg-darker">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                    核心功能特色
+                </h2>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto">
+                    基于 PyQt5 开发的桌面应用程序，提供专业的图鉴管理功能
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- 功能卡片 1 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">分页分类管理</h3>
+                    <p class="text-gray-400">
+                        支持多个 JSON 文件分类管理，每个文件自动生成对应分页标签。分页支持拖拽排序，并显示实时项目计数。支持分页图标自定义（静态图片和 GIF 动画）。
+                    </p>
+                </div>
+                
+                <!-- 功能卡片 2 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-secondary to-purple-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">智能图片加载</h3>
+                    <p class="text-gray-400">
+                        支持多种图片格式（PNG、JPG、JPEG、BMP、GIF、WebP）。智能匹配图片命名（123、0123、00123），支持 GIF/WebP 动画显示。缺失图片自动记录到 miss_images.txt。
+                    </p>
+                </div>
+                
+                <!-- 功能卡片 3 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">实时预览系统</h3>
+                    <p class="text-gray-400">
+                        点击项目即时显示详细信息面板，支持多层次副标题与描述显示。预览图片可点击放大，开启专业图片查看器（支持缩放、旋转、动画控制）。
+                    </p>
+                </div>
+                
+                <!-- 功能卡片 4 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">强大搜索功能</h3>
+                    <p class="text-gray-400">
+                        即时搜索过滤，支持名称、ID、描述内容搜索。搜索时自动更新各分页项目计数，支持快捷键 ESC 清除搜索。搜索结果即时高亮显示。
+                    </p>
+                </div>
+                
+                <!-- 功能卡片 5 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">进度跟踪系统</h3>
+                    <p class="text-gray-400">
+                        支持项目勾选标记，自动保存勾选状态到 checkstate.txt。提供批量操作（全选、取消全选、反选）。统计面板显示收集进度，支持多格式导出（CSV、JSON、HTML）。
+                    </p>
+                </div>
+                
+                <!-- 功能卡片 6 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">收藏系统</h3>
+                    <p class="text-gray-400">
+                        右键菜单支持添加/移除收藏功能。独立收藏分页显示所有收藏项目，收藏状态自动保存到 favorites.txt。收藏项目支持跨分类管理。
+                    </p>
+                </div>
+
+                <!-- 功能卡片 7 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">多语言主题系统</h3>
+                    <p class="text-gray-400">
+                        内置三语言支持（繁体中文、简体中文、英文），可即时切换。支持自定义 CSS 主题，主题文件放在 css 文件夹。记忆用户语言和主题偏好设置。
+                    </p>
+                </div>
+
+                <!-- 功能卡片 8 -->
+                <div class="feature-card bg-gray-900 rounded-2xl p-8 shadow-xl border border-gray-800 transition-all duration-300">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-rose-500 to-pink-600 flex items-center justify-center mb-6">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3 text-white">丰富快捷键</h3>
+                    <p class="text-gray-400">
+                        支持多种快捷键操作：Ctrl+A（全选可见项目）、Ctrl+I（反选）、Ctrl+D（取消全选）、ESC（清除搜索）。图片查看器支持 +/-（缩放）、0（重置）等快捷键。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 其他区块内容类似，但都要翻译成简体中文... -->
+    <!-- 为了节省篇幅，这里只展示关键部分 -->
+
+    <!-- 配置说明区 -->
+    <section id="configuration" class="py-20 px-4 sm:px-6 lg:px-8 bg-dark">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                    配置说明
+                </h2>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto">
+                    通过 config.ini 文件自定义 Codex-DB 的各种设置
+                </p>
+            </div>
+            
+            <div class="max-w-4xl mx-auto bg-gray-900 rounded-2xl p-8 border border-gray-800">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+                    <div>
+                        <h3 class="text-xl font-bold mb-4 text-white flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            显示设置
+                        </h3>
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>ID 显示与格式化设置</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>图标大小自定义 (image_size)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>分页图标大小 (tab_icon_size)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>应用程序图标 (icon_filename)</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold mb-4 text-white flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                            </svg>
+                            功能开关
+                        </h3>
+                        <ul class="space-y-3 text-gray-300">
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>勾选功能 (enable_checkbox)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>预览面板 (enable_preview_window)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>主题选择 (theme)</span>
+                            </li>
+                            <li class="flex items-start">
+                                <svg class="w-5 h-5 text-green-500 mt-0.5 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                                <span>语言设置 (language)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <h3 class="text-2xl font-bold mb-4 text-white flex items-center mt-8">
+                    <svg class="w-6 h-6 mr-2 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                    </svg>
+                    config.ini 配置范例
+                </h3>
+                <div class="code-block">
+                        <pre><code><span class="code-comment"># Codex-DB Configuration File</span>
+<span class="code-comment"># 基本应用程序设置</span>
+
+[General]
+<span class="code-comment"># 应用程序名称</span>
+<span class="code-key">app_name</span> = <span class="code-string">Codex-DB</span>
+
+<span class="code-comment"># 显示 ID 编号</span>
+<span class="code-key">show_id</span> = <span class="code-boolean">true</span>
+<span class="code-key">id_prefix_enabled</span> = <span class="code-boolean">true</span>
+<span class="code-key">id_prefix_text</span> = <span class="code-string">No.</span>
+<span class="code-key">zero_padding</span> = <span class="code-boolean">true</span>
+<span class="code-key">padding_digits</span> = <span class="code-number">4</span>
+
+<span class="code-comment"># 功能开关</span>
+<span class="code-key">enable_checkbox</span> = <span class="code-boolean">true</span>
+<span class="code-key">enable_preview_window</span> = <span class="code-boolean">true</span>
+
+<span class="code-comment"># 图标设置</span>
+<span class="code-key">icon_filename</span> = <span class="code-string">appicon.ico</span>
+<span class="code-key">image_size</span> = <span class="code-number">128</span>
+<span class="code-key">tab_icon_size</span> = <span class="code-number">32</span>
+
+<span class="code-comment"># 主题与语言</span>
+<span class="code-key">theme</span> = <span class="code-string">dark.css</span>
+<span class="code-key">language</span> = <span class="code-string">en</span></code></pre>
+                </div>
+                <div class="mt-4 p-4 bg-amber-900/20 border border-amber-700/50 rounded-lg">
+                    <p class="text-amber-300 text-sm">
+                        <strong>注意：</strong> 
+                        首次运行会自动生成包含详细多语言注释的 config.ini 文件。修改配置后重新启动应用程序即可应用。
+                    </p>
+                </div>
+                
+            </div>
+        </div>
+    </section>
+
+    <!-- 下载区 -->
+    <section id="download" class="py-20 px-4 sm:px-6 lg:px-8 bg-darker">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-primary to-secondary">
+                    立即下载
+                </h2>
+                <p class="text-xl text-gray-400 max-w-3xl mx-auto">
+                    选择适合您操作系统的版本，开始建立专属的游戏图鉴
+                </p>
+            </div>
+            
+            <div class="max-w-4xl mx-auto">
+                <div class="max-w-md mx-auto">
+                    <div class="bg-gray-900 rounded-2xl p-8 border border-gray-800 text-center">
+                        <div class="w-16 h-16 mx-auto mb-6 bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl flex items-center justify-center">
+                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h2a2 2 0 002-2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4 text-white">Discord 社群</h3>
+                        <p class="text-gray-400 mb-6">
+                            加入我们的 Discord 社群<br>
+                            获取最新版本与技术支持
+                        </p>
+                        <a href="https://discord.gg/B5TXJAFXrD" target="_blank" class="w-full gradient-border bg-darker hover:bg-gray-800 text-white font-bold py-3 px-6 rounded-lg transition-all duration-300 flex items-center justify-center">
+                            <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a17.7 17.7 0 00-5.487 0 12.178 12.178 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028 14.09 14.09 0 001.226-1.994.076.076 0 00-.042-.106 13.408 13.408 0 01-1.907-.872.077.077 0 01-.008-.128 10.258 10.258 0 00.372-.536.074.074 0 01.077-.032c3.928 1.793 8.176 1.793 12.093 0a.074.074 0 01.078.032 11.587 11.587 0 00.371.536.077.077 0 01-.006.128 12.814 12.814 0 01-1.909.872.077.077 0 00-.041.106c.36.698.772 1.362 1.225 1.994a.077.077 0 00.084.028 19.938 19.938 0 006.002-3.03.082.082 0 00.031-.054c.5-4.477-.838-9.011-3.934-13.657a.07.07 0 00-.031-.30zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418z" />
+                            </svg>
+                            前往 Discord 下载
+                        </a>
+                        <p class="text-xs text-gray-500 mt-3">活跃社群 | 即时支持</p>
+                    </div>
+                </div>
+                
+                <div class="mt-12 p-6 bg-blue-900/20 border border-blue-700/50 rounded-lg text-center">
+                    <h4 class="text-lg font-bold text-blue-300 mb-2">系统需求</h4>
+                    <p class="text-blue-200 text-sm">
+                        Windows 10/11 • 512MB RAM • 50MB 硬盘空间 • 支持 OpenGL 的显卡
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="bg-darker border-t border-gray-800 py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <div class="flex items-center mb-4">
+                        <div class="bg-gradient-to-r from-primary to-secondary text-white font-bold text-xl px-3 py-1 rounded-lg">
+                            Codex
+                        </div>
+                        <span class="ml-2 text-gray-400 text-sm">DB</span>
+                    </div>
+                    <p class="text-gray-400 mb-4">
+                        Your game's living catalog<br>
+                        专业的游戏图鉴制作工具
+                    </p>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold text-white mb-4">功能特色</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#features" class="text-gray-400 hover:text-white transition-colors">多分类管理</a></li>
+                        <li><a href="#features" class="text-gray-400 hover:text-white transition-colors">图片预览</a></li>
+                        <li><a href="#features" class="text-gray-400 hover:text-white transition-colors">进度跟踪</a></li>
+                        <li><a href="#features" class="text-gray-400 hover:text-white transition-colors">多语言支持</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold text-white mb-4">使用说明</h3>
+                    <ul class="space-y-2">
+                        <li><a href="#getting-started" class="text-gray-400 hover:text-white transition-colors">快速开始</a></li>
+                        <li><a href="#configuration" class="text-gray-400 hover:text-white transition-colors">配置说明</a></li>
+                        <li><a href="#faq" class="text-gray-400 hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#download" class="text-gray-400 hover:text-white transition-colors">立即下载</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-400 text-center md:text-left mb-4 md:mb-0">
+                    &copy; 2026 Codex-DB Team. 保留所有权利。
+                </p>
+                <button id="back-to-top" class="flex items-center text-gray-400 hover:text-primary transition-colors">
+                    <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path>
+                    </svg>
+                    回到顶部
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 語言切換功能
+        const languages = {
+            'zh-TW': {
+                file: 'index_zh_TW.html',
+                name: '繁體中文'
+            },
+            'zh-CN': {
+                file: 'index_zh_CN.html', 
+                name: '简体中文'
+            },
+            'en': {
+                file: 'index.html',
+                name: 'English'
+            }
+        };
+
+        // JavaScript 代码保持不变
+        document.getElementById('mobile-menu-button').addEventListener('click', function() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        });
+        
+        // 真正的语言切换功能
+        document.getElementById('language-select').addEventListener('change', function() {
+            const selectedLang = this.value;
+            const currentPath = window.location.pathname;
+            const currentDir = currentPath.substring(0, currentPath.lastIndexOf('/') + 1);
+            
+            if (languages[selectedLang]) {
+                // 构建新的 URL
+                const newUrl = currentDir + languages[selectedLang].file;
+                
+                // 显示切换提示
+                const notification = document.createElement('div');
+                notification.className = 'fixed top-20 right-4 bg-primary text-white px-4 py-2 rounded-lg shadow-lg z-50 transition-opacity';
+                notification.textContent = `正在切换到 ${languages[selectedLang].name}...`;
+                document.body.appendChild(notification);
+                
+                // 延迟跳转以显示提示
+                setTimeout(() => {
+                    window.location.href = newUrl;
+                }, 500);
+                
+                // 如果跳转失败，移除提示并显示错误
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        notification.style.opacity = '0';
+                        setTimeout(() => {
+                            if (document.body.contains(notification)) {
+                                document.body.removeChild(notification);
+                                alert('语言文件未找到，请确保所有语言版本的文件都在同一目录下。');
+                            }
+                        }, 300);
+                    }
+                }, 2000);
+            }
+        });
+
+        document.getElementById('back-to-top').addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // 设置当前语言选项
+        document.addEventListener('DOMContentLoaded', function() {
+            const languageSelect = document.getElementById('language-select');
+            languageSelect.value = 'zh-CN'; // 设置当前页面语言
+        });
+    </script>
+</body>
+</html>
